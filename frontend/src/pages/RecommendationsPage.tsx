@@ -1,9 +1,11 @@
+import { benchPress } from '../entities/workouts'
 import { Link } from 'react-router-dom'
-import { workouts } from '../data/workouts'
-import { benchHistory, formatDate, formatNumber } from '../data/summary'
+import { useDiary } from '../entities/diary'
+import { exerciseHistory, formatDate, formatWeight } from '../entities/summary'
 
 export function RecommendationsPage() {
-  const recent = benchHistory(workouts).slice(-2)
+  const { workouts } = useDiary()
+  const recent = exerciseHistory(workouts, benchPress).slice(-2)
   const latest = recent.at(-1)
   return (
     <>
@@ -22,7 +24,7 @@ export function RecommendationsPage() {
             <tbody>{recent.map(({ workout, exercise }) => (
               <tr key={workout.id}>
                 <td><Link to={'/workouts/' + workout.id}>{formatDate(workout.date)}</Link></td>
-                <td>{exercise.sets.map(set => formatNumber(set.weight) + ' кг × ' + set.reps).join(', ')}</td>
+                <td>{exercise.sets.map(set => formatWeight(set.weight) + ' × ' + set.reps).join(', ')}</td>
               </tr>
             ))}</tbody>
           </table>

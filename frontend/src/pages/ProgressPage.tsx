@@ -1,33 +1,63 @@
 import { Link } from 'react-router-dom'
-import { benchPress, workouts } from '../data/workouts'
-import { benchHistory, formatDate, formatNumber, groupByWeek, weekLabel } from '../data/summary'
+import { useDiary } from '../entities/diary'
+import { useState } from 'react'
+import { Message } from '../shared/Message'
+import { exerciseHistory, exerciseNames, totalMinutes, formatDate, formatNumber, groupByWeek, weekLabel } from '../entities/summary'
+
+function Change({ values, unit }: { values: number[], unit: string }) {
+  if (values.length < 2) return null
+  const difference = values[values.length - 1] - values[0]
+  return <p className="summary">Изменение за период · {difference > 0 ? '+' : ''}{formatNumber(difference)} {unit}</p>
+}
 
 export function ProgressPage() {
-  const history = benchHistory(workouts)
+  const { workouts } = useDiary()
+  const names = exerciseNames(workouts)
+  const [selected, setSelected] = useState('')
+  const name = selected || names[0]
+  const history = exerciseHistory(workouts, name)
   const weeks = groupByWeek(workouts)
-  const first = history[0]
-  const last = history.at(-1)
-  const difference = last && first ? last.maxWeight - first.maxWeight : 0
+  const weights = history.map(row => row.maxWeight).filter(value => value > 0)
+  const repetitions = history.map(row => row.maxReps).filter(value => value > 0)
+
+  if (!workouts.length) return (
+    <>
+      <h1>Прогресс и нагрузка</h1>
+      <Message>Для сравнения добавьте тренировку в <Link to="/">дневник</Link>.</Message>
+    </>
+  )
 
   return (
     <>
       <h1>Прогресс и нагрузка</h1>
       <section>
-        <h2>{benchPress}</h2>
+        <label className="selector">Упражнение
+          <select value={name} onChange={event => setSelected(event.target.value)}>
+            {names.map(item => <option key={item}>{item}</option>)}
+          </select>
+        </label>
         <div className="panel">
-          <table aria-label="Рабочий вес в жиме">
-            <thead><tr><th>Тренировка</th><th className="numeric">Макс. вес, кг</th></tr></thead>
+          <table aria-label="Результаты по тренировкам">
+            <thead>
+              <tr>
+                <th>Тренировка</th>
+                {weights.length > 0 && <th className="numeric">Макс. вес, кг</th>}
+                {repetitions.length > 0 && <th className="numeric">Свой вес, макс. повторов</th>}
+              </tr>
+            </thead>
             <tbody>
-              {history.map(({ workout, maxWeight }) => (
+              {history.map(({ workout, maxWeight, maxReps }) => (
                 <tr key={workout.id}>
                   <td><Link to={'/workouts/' + workout.id}>{formatDate(workout.date)}</Link></td>
-                  <td className="numeric">{formatNumber(maxWeight)}</td>
+                  {weights.length > 0 && <td className="numeric">{maxWeight ? formatNumber(maxWeight) : '—'}</td>}
+                  {repetitions.length > 0 && <td className="numeric">{maxReps || '—'}</td>}
                 </tr>
               ))}
               {!history.length && <tr><td colSpan={2}>Пока нет тренировок для сравнения.</td></tr>}
             </tbody>
           </table>
-          {history.length > 1 && <p className="summary">Изменение за период · {difference > 0 ? '+' : ''}{formatNumber(difference)} кг</p>}
+          <Change values={weights} unit="кг" />
+          <Change values={repetitions} unit="повт." />
         </div>
       </section>
       <section>
@@ -39,10 +69,10 @@ export function ProgressPage() {
               {Array.from(weeks, ([start, records]) => (
                 <tr key={start}>
                   <td>{weekLabel(start)}</td><td className="numeric">{records.length}</td>
-                  <td className="numeric">{formatNumber(records.reduce((sum, item) => sum + item.minutes, 0))}</td>
+                  <td className="numeric">{formatNumber(totalMinutes(records))}</td>
                 </tr>
               ))}
-              {!weeks.size && <tr><td colSpan={3}>Записей пока нет.</td></tr>}
+
             </tbody>
           </table>
         </div>

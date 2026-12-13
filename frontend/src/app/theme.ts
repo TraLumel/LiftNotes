@@ -3,12 +3,12 @@ import { createTheme } from '@mui/material/styles'
 export const theme = createTheme({
   palette: {
     primary: {
-      main: '#346243',
+      main: '#28533f',
       light: '#e0efdc',
       dark: '#264332',
     },
     background: {
-      default: '#f8faf7',
+      default: '#fbfbf8',
       paper: '#ffffff',
     },
     text: {
@@ -19,9 +19,10 @@ export const theme = createTheme({
   },
   typography: {
     fontFamily: 'system-ui, sans-serif',
-    h4: {
-      fontSize: '1.75rem',
-      fontWeight: 650,
-    },
+    button: { textTransform: 'none', fontWeight: 600, letterSpacing: 0 },
+  },
+  shape: { borderRadius: 7 },
+  components: {
+    MuiButton: { defaultProps: { disableElevation: true } },
   },
 })

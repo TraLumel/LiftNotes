@@ -1,29 +1,40 @@
 import { Link } from 'react-router-dom'
-import { workouts } from '../data/workouts'
-import { formatDate, groupByWeek, weekLabel } from '../data/summary'
+import { useDiary } from '../entities/diary'
+import { groupByWeek, totalMinutes, weekLabel } from '../entities/summary'
+import { WorkoutEditor } from '../features/WorkoutEditor'
+import { Message } from '../shared/Message'
 
 export function DiaryPage() {
+  const { workouts } = useDiary()
   const weeks = groupByWeek(workouts)
+
   return (
     <>
-      <h1>Дневник тренировок</h1>
-      <p className="subline">История занятий · Демонстрационные данные</p>
-      {weeks.size === 0 && <p>В дневнике пока нет тренировок.</p>}
+      <header>
+        <h1>Дневник тренировок</h1>
+        <WorkoutEditor />
+      </header>
+      {!weeks.size && <Message>В дневнике пока нет тренировок. Добавьте первое занятие.</Message>}
       {Array.from(weeks, ([start, records]) => (
         <section key={start}>
-          <h2>{weekLabel(start)}</h2>
+          <div className="week">
+            <h2>{weekLabel(start)}</h2>
+            <span>{totalMinutes(records)} мин за неделю</span>
+          </div>
           <div className="panel">
             {records.map(workout => (
-              <div className="diary-row" key={workout.id}>
-                <time dateTime={workout.date}>{formatDate(workout.date)}</time>
+              <Link className="diary-row" key={workout.id} to={'/workouts/' + workout.id}>
+                <time dateTime={workout.date}>
+                  {workout.date.slice(-2)}
+                  <small>{new Date(workout.date + 'T12:00:00').toLocaleDateString('ru-RU', { weekday: 'short' })}</small>
+                </time>
                 <div>
-                  <Link to={'/workouts/' + workout.id} aria-label={workout.title + ', ' + formatDate(workout.date)}>
-                    {workout.title}
-                  </Link>
+                  <strong>{workout.title}</strong>
                   <small>{workout.exercises.map(exercise => exercise.name).join(', ')}</small>
                 </div>
-                <div className="duration">{workout.minutes} мин<small>Упражнений: {workout.exercises.length}</small></div>
-              </div>
+                <span className="duration">{workout.minutes} мин</span>
+                <span className="arrow" aria-hidden="true">›</span>
+              </Link>
             ))}
           </div>
         </section>

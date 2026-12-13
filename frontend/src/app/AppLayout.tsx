@@ -1,16 +1,47 @@
-import { ListItemButton } from '@mui/material'
+import { Button, ListItemButton } from '@mui/material'
+import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
+import { readDiary, storageKey } from '../entities/diary'
+import type { Workout } from '../entities/workouts'
+import { Message } from '../shared/Message'
 import './layout.css'
 
 const sections = [
-  { path: '/', label: 'Дневник' },
-  { path: '/progress', label: 'Прогресс и нагрузка' },
-  { path: '/recommendations', label: 'Рекомендации' },
+  { path: '/', label: 'Дневник', icon: 'M5 3h15v18H5z M3 7h4 M3 12h4 M3 17h4 M11 8h5' },
+  { path: '/progress', label: 'Прогресс', suffix: ' и нагрузка', icon: 'M4 19V5 M4 19h16 M8 14l4-5 3 2 5-7' },
+  { path: '/recommendations', label: 'Рекомендации', icon: 'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5' },
 ]
+
+function load() {
+  try {
+    return readDiary()
+  } catch {
+    return null
+  }
+}
 
 export function AppLayout() {
   const { pathname } = useLocation()
   const currentSection = pathname.startsWith('/workouts/') ? '/' : pathname
+  const [workouts, setWorkouts] = useState<Workout[] | null>()
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWorkouts(load()), 250)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  function save(records: Workout[]) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(records))
+      setWorkouts(records)
+      setError(false)
+      return true
+    } catch {
+      setError(true)
+      return false
+    }
+  }
 
   return (
     <div className="workspace">
@@ -23,12 +54,36 @@ export function AppLayout() {
             <ListItemButton key={section.path} component={Link} to={section.path}
               selected={currentSection === section.path}
               aria-current={currentSection === section.path ? 'location' : undefined}>
-              {section.label}
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+                <path d={section.icon} />
+              </svg>
+              <span>{section.label}{section.suffix && <span className="suffix">{section.suffix}</span>}</span>
             </ListItemButton>
           ))}
         </nav>
+        <small className="storage">Данные в этом браузере</small>
       </aside>
-      <main className="content"><Outlet /></main>
+      <main className="content">
+        {workouts === undefined && <Message>Загрузка дневника…</Message>}
+        {workouts === null && (
+          <Message>
+            <p>Не удалось прочитать дневник. Проверьте доступ к хранилищу браузера.</p>
+            <Button onClick={() => setWorkouts(load())}>Повторить</Button>
+            <Button onClick={() => {
+              if (window.confirm('Удалить локальные записи и вернуть примеры?')) {
+                try {
+                  localStorage.removeItem(storageKey)
+                  setWorkouts(load())
+                } catch {
+                  setError(true)
+                }
+              }
+            }}>Вернуть примеры</Button>
+          </Message>
+        )}
+        {error && <p role="alert">Не удалось сохранить изменения в браузере.</p>}
+        {workouts && <Outlet context={{ workouts, save }} />}
+      </main>
     </div>
   )
 }
