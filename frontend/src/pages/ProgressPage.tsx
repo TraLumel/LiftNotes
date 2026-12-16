@@ -16,7 +16,9 @@ export function ProgressPage() {
   const [selected, setSelected] = useState('')
   const name = selected || names[0]
   const history = exerciseHistory(workouts, name)
-  const weeks = groupByWeek(workouts)
+  const weeks = Array.from(groupByWeek(workouts), ([start, records]) => ({
+    start, count: records.length, minutes: totalMinutes(records),
+  }))
   const weights = history.map(row => row.maxWeight).filter(value => value > 0)
   const repetitions = history.map(row => row.maxReps).filter(value => value > 0)
 
@@ -66,13 +68,13 @@ export function ProgressPage() {
           <table aria-label="Количество и длительность тренировок за неделю">
             <thead><tr><th>Неделя</th><th className="numeric">Занятия</th><th className="numeric">Время, мин</th></tr></thead>
             <tbody>
-              {Array.from(weeks, ([start, records]) => (
-                <tr key={start}>
-                  <td>{weekLabel(start)}</td><td className="numeric">{records.length}</td>
-                  <td className="numeric">{formatNumber(totalMinutes(records))}</td>
+              {weeks.map(week => (
+                <tr key={week.start}>
+                  <td>{weekLabel(week.start)}</td>
+                  <td className="numeric">{week.count}</td>
+                  <td className="numeric">{formatNumber(week.minutes)}</td>
                 </tr>
               ))}
-
             </tbody>
           </table>
         </div>

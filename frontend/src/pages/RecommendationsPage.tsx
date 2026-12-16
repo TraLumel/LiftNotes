@@ -10,24 +10,27 @@ export function RecommendationsPage() {
   return (
     <>
       <h1>Рекомендации</h1>
-      <p className="subline">Демонстрационная рекомендация</p>
+      <p className="subline">Пример рекомендации по результатам двух последних тренировок с жимом.</p>
       {recent.length < 2 || !latest ? (
         <p className="panel note">Для сравнения нужны два занятия с жимом штанги лёжа.</p>
       ) : (
-        <section className="panel">
-          <div className="note">
-            <h2>Сравни следующий жим с тренировкой {formatDate(latest.workout.date)}</h2>
-            <p>Запиши вес и повторы каждого подхода. Тогда можно будет сравнить их с двумя последними занятиями.</p>
+        <section>
+          <div className="note advice">
+            <h2>Жим штанги лёжа</h2>
+            <p>В следующий раз запиши вес и повторы каждого подхода. Сравни их с результатом за {formatDate(latest.workout.date)}.</p>
           </div>
-          <table aria-label="Тренировки для сравнения">
-            <thead><tr><th>Тренировка</th><th>Подходы в жиме</th></tr></thead>
-            <tbody>{recent.map(({ workout, exercise }) => (
-              <tr key={workout.id}>
-                <td><Link to={'/workouts/' + workout.id}>{formatDate(workout.date)}</Link></td>
-                <td>{exercise.sets.map(set => formatWeight(set.weight) + ' × ' + set.reps).join(', ')}</td>
-              </tr>
-            ))}</tbody>
-          </table>
+          <h2>Тренировки для сравнения</h2>
+          <div className="panel">
+            <table aria-label="Тренировки для сравнения">
+              <thead><tr><th>Тренировка</th><th>Подходы в жиме</th></tr></thead>
+              <tbody>{recent.map(({ workout, exercise }) => (
+                <tr key={workout.id}>
+                  <td><Link to={'/workouts/' + workout.id}>{formatDate(workout.date)}</Link></td>
+                  <td>{exercise.sets.map(set => formatWeight(set.weight) + ' × ' + set.reps).join(', ')}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
         </section>
       )}
     </>

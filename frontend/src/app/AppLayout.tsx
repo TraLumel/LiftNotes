@@ -47,7 +47,10 @@ export function AppLayout() {
     <div className="workspace">
       <aside className="sidebar">
         <Link to="/" className="brand" aria-label="LiftNotes — дневник тренировок">
-          <span className="book-mark" aria-hidden="true" />LiftNotes
+          <svg className="logo" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M4 14v4 M8 10v12 M12 8v16 M12 16h8 M20 8v16 M24 10v12 M28 14v4" />
+          </svg>
+          LiftNotes
         </Link>
         <nav aria-label="Разделы дневника">
           {sections.map(section => (
@@ -61,7 +64,12 @@ export function AppLayout() {
             </ListItemButton>
           ))}
         </nav>
-        <small className="storage">Данные в этом браузере</small>
+        <small className="storage">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 4h14a2 2 0 0 1 2 2v10H3V6a2 2 0 0 1 2-2z M1 20h22" />
+          </svg>
+          Данные в этом браузере
+        </small>
       </aside>
       <main className="content">
         {workouts === undefined && <Message>Загрузка дневника…</Message>}

@@ -98,13 +98,13 @@ function WorkoutForm({ workout, close }: EditorProps & { close: () => void }) {
     <form className="editor" onSubmit={submit} onChange={() => setError('')} noValidate>
       <div className="fields">
         <label>Название
-          <input name="title" defaultValue={workout?.title} maxLength={100} placeholder="Верх тела" />
+          <input autoFocus name="title" defaultValue={workout?.title} maxLength={100} placeholder="Верх тела" />
         </label>
         <div className="pair">
           <label>Дата<input type="date" name="date" max={today()} defaultValue={workout?.date ?? today()} /></label>
           <label>Длительность, мин<input name="minutes" type="number" min="1" max="1440" defaultValue={workout?.minutes} /></label>
         </div>
-        <small className="muted">Для упражнений со своим весом оставьте вес пустым. Если есть утяжеление, укажите только его вес.</small>
+        <small className="muted">Без утяжеления оставьте вес пустым. С утяжелением укажите только вес груза.</small>
         <datalist id="names">
           {exerciseNames(workouts).map(name => <option key={name} value={name} />)}
         </datalist>

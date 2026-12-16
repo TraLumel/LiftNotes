@@ -28,19 +28,21 @@ export function WorkoutPage() {
         </div>
       </header>
       <p className="subline">{date.toLocaleDateString('ru-RU', { dateStyle: 'long' })} · {workout.minutes} мин</p>
-      {workout.exercises.map(exercise => (
-        <section key={exercise.name}>
-          <h2>{exercise.name}</h2>
-          <div className="panel">
-            <table aria-label={exercise.name}>
-              <thead><tr><th>Подход</th><th className="numeric">Вес</th><th className="numeric">Повторы</th></tr></thead>
-              <tbody>{exercise.sets.map((set, index) => (
-                <tr key={index}><td>{index + 1}</td><td className="numeric">{formatWeight(set.weight)}</td><td className="numeric">{set.reps}</td></tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      ))}
+      <div className="exercise-list">
+        {workout.exercises.map(exercise => (
+          <section key={exercise.name}>
+            <h2>{exercise.name}</h2>
+            <div className="panel">
+              <table aria-label={exercise.name}>
+                <thead><tr><th>Подход</th><th className="numeric">Вес</th><th className="numeric">Повторы</th></tr></thead>
+                <tbody>{exercise.sets.map((set, index) => (
+                  <tr key={index}><td>{index + 1}</td><td className="numeric">{formatWeight(set.weight)}</td><td className="numeric">{set.reps}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </section>
+        ))}
+      </div>
       <section>
         <h2>Заметка</h2>
         <div className="panel note">

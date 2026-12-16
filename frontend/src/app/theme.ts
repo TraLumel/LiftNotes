@@ -3,25 +3,25 @@ import { createTheme } from '@mui/material/styles'
 export const theme = createTheme({
   palette: {
     primary: {
-      main: '#28533f',
-      light: '#e0efdc',
-      dark: '#264332',
+      main: '#126448',
+      light: '#e2f3eb',
+      dark: '#104e3b',
     },
     background: {
-      default: '#fbfbf8',
+      default: '#f5f7f6',
       paper: '#ffffff',
     },
     text: {
-      primary: '#202720',
-      secondary: '#526053',
+      primary: '#192a26',
+      secondary: '#596b64',
     },
-    divider: '#dce3da',
+    divider: '#dfe6e2',
   },
   typography: {
-    fontFamily: 'system-ui, sans-serif',
+    fontFamily: '"Segoe UI", system-ui, sans-serif',
     button: { textTransform: 'none', fontWeight: 600, letterSpacing: 0 },
   },
-  shape: { borderRadius: 7 },
+  shape: { borderRadius: 9 },
   components: {
     MuiButton: { defaultProps: { disableElevation: true } },
   },

@@ -1,0 +1,69 @@
+.diary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 32px;
+  margin-top: 36px;
+}
+.toggle-calendar { display: none; }
+.weeks section:first-child { margin-top: 0; }
+.calendar { padding: 20px; }
+.month { display: flex; align-items: center; gap: 4px; }
+.month h2 { margin: 0 auto 0 0; font-size: 17px; }
+.month h2::first-letter { text-transform: uppercase; }
+.calendar button, .clear-date {
+  border: none;
+  background: transparent;
+  font: inherit;
+  padding: 0;
+  color: var(--green);
+  cursor: pointer;
+}
+.month button { width: 30px; height: 30px; border-radius: 8px; font: 24px/1 Arial, sans-serif; }
+.month button:hover { background: var(--mint); }
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  justify-items: center;
+  gap: 6px 0;
+  margin: 18px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.days small { margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+.days button { width: 31px; height: 31px; border-radius: 50%; }
+.days button:disabled { cursor: default; color: #42504c; }
+.days button:enabled { color: white; background: var(--green); font-weight: 600; }
+.days button:enabled:hover, .days button[aria-pressed=true] { outline: 2px solid #65af90; outline-offset: 1px; }
+.totals { display: grid; grid-template-columns: 1fr 1fr; margin: 0; padding-top: 18px; border-top: 1px solid var(--line); }
+.totals div + div { border-left: 1px solid var(--line); padding-left: 17px; }
+.totals dt { font-size: 13px; color: var(--muted); }
+.totals dd { margin: 3px 0 0; font-size: 23px; font-weight: 650; }
+.totals span { font-size: 14px; font-weight: 500; }
+.clear-date { font-weight: 600; }
+.clear-date + section { margin-top: 14px; }
+@media (max-width: 1190px) {
+  .diary { grid-template-columns: minmax(0, 1fr) 276px; gap: 20px; }
+  .calendar { padding: 16px; }
+}
+@media (max-width: 1070px) and (min-width: 901px), (max-width: 780px) {
+  .diary { grid-template-columns: minmax(0, 1fr); margin-top: 18px; gap: 20px; }
+  .toggle-calendar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    border: 0;
+    background: transparent;
+    color: var(--green);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 3px 0;
+    cursor: pointer;
+  }
+  .toggle-calendar svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .toggle-calendar[aria-expanded=false] ~ .calendar { display: none; }
+  .weeks { order: 1; }
+  .calendar { width: 100%; max-width: 420px; justify-self: center; }
+}
