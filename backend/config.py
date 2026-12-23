@@ -1,4 +1,5 @@
 import os
+import secrets
 
 from sqlalchemy import URL
 
@@ -10,3 +11,10 @@ database_url = URL.create(
     port=int(os.environ["DB_PORT"]),
     database=os.environ["POSTGRES_DB"],
 )
+
+jwt_secret = os.getenv("JWT_SECRET") or secrets.token_hex(32)
+if len(jwt_secret.encode()) < 32:
+    raise ValueError("JWT_SECRET должен содержать хотя бы 32 байта")
+
+access_seconds = 15 * 60
+refresh_seconds = 7 * 24 * 60 * 60

@@ -10,9 +10,7 @@ export function useDiary() {
   return useOutletContext<Diary>()
 }
 
-export const storageKey = 'liftnotes.diary'
-
-export function readDiary(): Workout[] {
+export function readDiary(storageKey: string): Workout[] {
   const saved = localStorage.getItem(storageKey)
   if (saved === null) return workouts
 

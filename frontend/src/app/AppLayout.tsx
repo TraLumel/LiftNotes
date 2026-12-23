@@ -1,8 +1,10 @@
 import { Button, ListItemButton } from '@mui/material'
 import { useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { readDiary, storageKey } from '../entities/diary'
+import { readDiary } from '../entities/diary'
+import type { Session } from '../entities/auth'
 import type { Workout } from '../entities/workouts'
+import { Brand } from '../shared/Brand'
 import { Message } from '../shared/Message'
 import './layout.css'
 
@@ -12,24 +14,30 @@ const sections = [
   { path: '/recommendations', label: 'Рекомендации', icon: 'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5' },
 ]
 
-function load() {
+function load(storageKey: string) {
   try {
-    return readDiary()
+    return readDiary(storageKey)
   } catch {
     return null
   }
 }
 
-export function AppLayout() {
+interface LayoutProps {
+  user: Session['user']
+  onLogout: () => void
+}
+
+export function AppLayout({ user, onLogout }: LayoutProps) {
+  const storageKey = 'liftnotes.diary.' + user.id
   const { pathname } = useLocation()
   const currentSection = pathname.startsWith('/workouts/') ? '/' : pathname
   const [workouts, setWorkouts] = useState<Workout[] | null>()
   const [error, setError] = useState(false)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setWorkouts(load()), 250)
+    const timer = window.setTimeout(() => setWorkouts(load(storageKey)), 250)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [storageKey])
 
   function save(records: Workout[]) {
     try {
@@ -46,12 +54,7 @@ export function AppLayout() {
   return (
     <div className="workspace">
       <aside className="sidebar">
-        <Link to="/" className="brand" aria-label="LiftNotes — дневник тренировок">
-          <svg className="logo" viewBox="0 0 32 32" aria-hidden="true">
-            <path d="M4 14v4 M8 10v12 M12 8v16 M12 16h8 M20 8v16 M24 10v12 M28 14v4" />
-          </svg>
-          LiftNotes
-        </Link>
+        <Brand />
         <nav aria-label="Разделы дневника">
           {sections.map(section => (
             <ListItemButton key={section.path} component={Link} to={section.path}
@@ -64,6 +67,10 @@ export function AppLayout() {
             </ListItemButton>
           ))}
         </nav>
+        <div className="account">
+          <strong title={user.username}>{user.username}</strong>
+          <Button onClick={onLogout}>Выйти</Button>
+        </div>
         <small className="storage">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 4h14a2 2 0 0 1 2 2v10H3V6a2 2 0 0 1 2-2z M1 20h22" />
@@ -76,12 +83,12 @@ export function AppLayout() {
         {workouts === null && (
           <Message>
             <p>Не удалось прочитать дневник. Проверьте доступ к хранилищу браузера.</p>
-            <Button onClick={() => setWorkouts(load())}>Повторить</Button>
+            <Button onClick={() => setWorkouts(load(storageKey))}>Повторить</Button>
             <Button onClick={() => {
               if (window.confirm('Удалить локальные записи и вернуть примеры?')) {
                 try {
                   localStorage.removeItem(storageKey)
-                  setWorkouts(load())
+                  setWorkouts(load(storageKey))
                 } catch {
                   setError(true)
                 }

@@ -5,17 +5,24 @@ from sqlalchemy.orm import Session, selectinload
 from models import Exercise, Workout, WorkoutSet
 
 
-def list_workouts(db: Session):
+def list_workouts(db: Session, owner_id: str):
     query = (
         select(Workout)
+        .where(Workout.owner_id == owner_id)
         .options(selectinload(Workout.exercises).selectinload(Exercise.sets))
         .order_by(Workout.date.desc(), Workout.id.desc())
     )
     return db.scalars(query).all()
 
 
-def get_record(db: Session, model, record_id: int):
-    record = db.get(model, record_id)
+def get_record(db: Session, model, record_id: int, owner_id: str):
+    query = select(model).where(model.id == record_id)
+    if model is WorkoutSet:
+        query = query.join(Exercise, WorkoutSet.exercise_id == Exercise.id)
+    if model is Exercise or model is WorkoutSet:
+        query = query.join(Workout, Exercise.workout_id == Workout.id)
+
+    record = db.scalar(query.where(Workout.owner_id == owner_id))
     if record is None:
         messages = {
             Workout: "Тренировка не найдена",

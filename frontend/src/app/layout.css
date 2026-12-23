@@ -30,7 +30,7 @@
   letter-spacing: -1px;
   text-decoration: none;
 }
-.sidebar svg, .diary-row svg {
+.brand svg, .sidebar svg, .diary-row svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -38,7 +38,7 @@
   stroke-linecap: round;
   flex: none;
 }
-.sidebar .logo {
+.brand .logo {
   width: 36px;
   height: 36px;
   padding: 2px;
@@ -51,14 +51,23 @@
 .sidebar nav { display: grid; gap: 6px; }
 .sidebar nav a { gap: 12px; padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 500; color: #455650; }
 .sidebar nav a.Mui-selected, .sidebar nav a.Mui-selected:hover { background: var(--mint); color: var(--green); font-weight: 650; }
+.account {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 6px 0;
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  font-size: 15px;
+}
+.account strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .storage {
   display: flex;
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  margin-top: auto;
-  padding: 20px 8px 0;
-  border-top: 1px solid var(--line);
+  padding: 6px 6px 0;
 }
 .storage svg, .duration svg { width: 17px; height: 17px; }
 .content { width: 100%; max-width: 1200px; padding: 50px 4% 80px; margin: 0 auto; min-width: 0; }
@@ -156,6 +165,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
   .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; }
   .sidebar nav a { flex: none; padding: 8px 10px; font-size: 14px; gap: 6px; }
   .storage { display: none; }
+  .sidebar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+  .sidebar .brand { margin: 0; }
+  .account { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; justify-content: flex-end; font-size: 14px; }
+  .sidebar nav { grid-column: 1 / -1; }
   .content { padding: 26px 20px 50px; }
 }
 @media (max-width: 600px) {
