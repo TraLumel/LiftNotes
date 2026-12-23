@@ -19,6 +19,8 @@ async def lifespan(app: FastAPI):
         columns = inspect(connection).get_columns("workouts")
         if not any(column["name"] == "owner_id" for column in columns):
             connection.execute(text("ALTER TABLE workouts ADD COLUMN owner_id VARCHAR REFERENCES users(id)"))
+        connection.execute(text("ALTER TABLE exercises ADD COLUMN IF NOT EXISTS cardio_minutes INTEGER"))
+        connection.execute(text("ALTER TABLE exercises ADD COLUMN IF NOT EXISTS distance_km DOUBLE PRECISION"))
     yield
     engine.dispose()
 

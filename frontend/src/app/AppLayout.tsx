@@ -1,9 +1,9 @@
 import { Button, ListItemButton } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { readDiary } from '../entities/diary'
+import { diaryRequest, type ChatTurn, type Recommendation, SessionExpired } from '../entities/diary'
 import type { Session } from '../entities/auth'
-import type { Workout } from '../entities/workouts'
+import type { Workout, WorkoutInput } from '../entities/workouts'
 import { Brand } from '../shared/Brand'
 import { Message } from '../shared/Message'
 import './layout.css'
@@ -14,41 +14,73 @@ const sections = [
   { path: '/recommendations', label: 'Рекомендации', icon: 'M4 4h16v13H9l-5 4z M8 9h8 M8 13h5' },
 ]
 
-function load(storageKey: string) {
-  try {
-    return readDiary(storageKey)
-  } catch {
-    return null
-  }
-}
-
 interface LayoutProps {
-  user: Session['user']
+  session: Session
   onLogout: () => void
+  onExpired: () => void
 }
 
-export function AppLayout({ user, onLogout }: LayoutProps) {
-  const storageKey = 'liftnotes.diary.' + user.id
+export function AppLayout({ session, onLogout, onExpired }: LayoutProps) {
+  const { user, accessToken } = session
   const { pathname } = useLocation()
   const currentSection = pathname.startsWith('/workouts/') ? '/' : pathname
-  const [workouts, setWorkouts] = useState<Workout[] | null>()
-  const [error, setError] = useState(false)
+  const [workouts, setWorkouts] = useState<Workout[]>()
+  const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setWorkouts(load(storageKey)), 250)
-    return () => window.clearTimeout(timer)
-  }, [storageKey])
+    window.scrollTo(0, 0)
+  }, [pathname])
 
-  function save(records: Workout[]) {
+  useEffect(() => {
+    let active = true
+    diaryRequest<Workout[]>(accessToken, '/workouts')
+      .then(records => {
+        if (active) {
+          setWorkouts(records)
+          setError('')
+        }
+      })
+      .catch(err => {
+        if (!active) return
+        if (err instanceof SessionExpired) onExpired()
+        else setError(err.message)
+      })
+    return () => { active = false }
+  }, [accessToken, reload, onExpired])
+
+  function refresh() {
+    setError('')
+    setWorkouts(undefined)
+    setReload(value => value + 1)
+  }
+
+  const send = useCallback(async function send<T>(path: string, method: string, data?: unknown) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(records))
-      setWorkouts(records)
-      setError(false)
-      return true
-    } catch {
-      setError(true)
-      return false
+      return await diaryRequest<T>(accessToken, path, method, data)
+    } catch (err) {
+      if (err instanceof SessionExpired) onExpired()
+      throw err
     }
+  }, [accessToken, onExpired])
+
+  const history = useCallback(() => send<ChatTurn[]>('/chat', 'GET'), [send])
+  const ask = (question: string) => send<ChatTurn>('/chat', 'POST', { question })
+  const clearChat = () => send<void>('/chat', 'DELETE')
+
+  async function save(data: WorkoutInput, id?: number) {
+    if (id) await send('/workouts/' + id, 'PUT', data)
+    else await send('/workouts', 'POST', data)
+    refresh()
+  }
+
+  async function remove(id: number) {
+    await send('/workouts/' + id, 'DELETE')
+    refresh()
+  }
+
+  async function recommend(exercise: string, cardio: boolean) {
+    return send<Recommendation>('/recommendations', 'POST', { exercise, cardio })
   }
 
   return (
@@ -71,33 +103,12 @@ export function AppLayout({ user, onLogout }: LayoutProps) {
           <strong title={user.username}>{user.username}</strong>
           <Button onClick={onLogout}>Выйти</Button>
         </div>
-        <small className="storage">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 4h14a2 2 0 0 1 2 2v10H3V6a2 2 0 0 1 2-2z M1 20h22" />
-          </svg>
-          Данные в этом браузере
-        </small>
+        <Button className="refresh" onClick={refresh} disabled={!workouts}>Обновить дневник</Button>
       </aside>
       <main className="content">
-        {workouts === undefined && <Message>Загрузка дневника…</Message>}
-        {workouts === null && (
-          <Message>
-            <p>Не удалось прочитать дневник. Проверьте доступ к хранилищу браузера.</p>
-            <Button onClick={() => setWorkouts(load(storageKey))}>Повторить</Button>
-            <Button onClick={() => {
-              if (window.confirm('Удалить локальные записи и вернуть примеры?')) {
-                try {
-                  localStorage.removeItem(storageKey)
-                  setWorkouts(load(storageKey))
-                } catch {
-                  setError(true)
-                }
-              }
-            }}>Вернуть примеры</Button>
-          </Message>
-        )}
-        {error && <p role="alert">Не удалось сохранить изменения в браузере.</p>}
-        {workouts && <Outlet context={{ workouts, save }} />}
+        {error && <Message><p role="alert">{error}</p><Button onClick={refresh}>Повторить</Button></Message>}
+        {!workouts && !error && <Message>Загрузка дневника…</Message>}
+        {workouts && <Outlet context={{ workouts, save, remove, recommend, history, ask, clearChat }} />}
       </main>
     </div>
   )

@@ -6,6 +6,9 @@
 .editor fieldset { margin: 0; padding: 14px 16px 8px; min-width: 0; border: 1px solid var(--line); background: #f5f8f6; border-radius: 12px; }
 .editor small { font-size: 13px; }
 .line { margin-bottom: 10px; }
+.exercise-heading label:first-child { flex: 0 1 135px; }
+.editor .cardio-fields label { flex: 1; }
+.editor fieldset small { display: block; padding-bottom: 6px; }
 .line span { padding-bottom: 9px; font-size: 14px; color: #58675c; }
 .remove { border: none; background: transparent; font-size: 22px; height: 40px; color: #884030; cursor: pointer; }
 .editor footer { padding: 14px 24px; text-align: right; border-top: 1px solid #dde3da; }
@@ -17,6 +20,11 @@
   .pair { display: grid; }
   .line { gap: 6px; }
   .editor fieldset { padding-inline: 9px; }
-  .line input { padding-inline: 6px; }
+  .line input, .line select { padding-inline: 6px; }
+  .exercise-heading { flex-wrap: wrap; }
+  .exercise-heading label:first-child { flex-basis: 108px; }
+  .exercise-heading label:nth-child(2) { min-width: 125px; }
+  .editor .cardio-fields { display: grid; grid-template-columns: 1fr 1fr; }
+  .cardio-fields label:last-child { grid-column: 1 / -1; }
   .line span { white-space: nowrap; }
 }

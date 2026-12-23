@@ -15,6 +15,15 @@ class User(Base):
     password_hash: Mapped[str]
 
 
+class ChatTurn(Base):
+    __tablename__ = "chat_turns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    question: Mapped[str]
+    answer: Mapped[str]
+
+
 class LoginSession(Base):
     __tablename__ = "login_sessions"
 
@@ -44,6 +53,8 @@ class Exercise(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     workout_id: Mapped[int] = mapped_column(ForeignKey("workouts.id", ondelete="CASCADE"))
     name: Mapped[str]
+    cardio_minutes: Mapped[int | None]
+    distance_km: Mapped[float | None]
     sets: Mapped[list["WorkoutSet"]] = relationship(
         order_by="WorkoutSet.id", passive_deletes=True, cascade="all, delete-orphan"
     )

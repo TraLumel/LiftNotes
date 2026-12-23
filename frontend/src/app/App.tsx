@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@mui/material'
 import { Link, Route, Routes, useNavigate } from 'react-router-dom'
 import { logout, startSession, type Session } from '../entities/auth'
@@ -16,11 +16,12 @@ export function App() {
   const [session, setSession] = useState<Session | null>()
   const [status, setStatus] = useState<'ready' | 'offline' | 'leaving' | 'logoutError'>('ready')
 
+  const reload = useCallback(() => setSession(undefined), [])
+
   useEffect(() => {
-    const reload = () => setSession(undefined)
     accounts.addEventListener('message', reload)
     return () => accounts.removeEventListener('message', reload)
-  }, [])
+  }, [reload])
 
   function changeAccount(next: Session | null) {
     setSession(next)
@@ -86,7 +87,7 @@ export function App() {
 
   return (
     <Routes>
-      <Route element={<AppLayout key={session.user.id} user={session.user} onLogout={signOut} />}>
+      <Route element={<AppLayout key={session.user.id} session={session} onLogout={signOut} onExpired={reload} />}>
         <Route index element={<DiaryPage />} />
         <Route path="workouts/:id" element={<WorkoutPage />} />
         <Route path="progress" element={<ProgressPage />} />

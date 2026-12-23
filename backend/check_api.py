@@ -1,5 +1,6 @@
 import json
 import secrets
+from datetime import date
 from http.cookies import SimpleCookie
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -9,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from auth import cookie_name, token_hash
 from database import engine
-from models import LoginSession, User
+from models import ChatTurn, Exercise, LoginSession, User, Workout, WorkoutSet
+from recommendations import cardio_results, diary_comparison, recent_results, strength_plan, strength_results
 
 
 class Client:
@@ -96,9 +98,101 @@ def check_diary(request, other):
     request("GET", f"/sets/{entry['id']}", 404)
 
 
+def check_form(first, second):
+    request = first.request
+    name = "Подтягивания"
+    form = {
+        "title": "Турник", "date": "2026-12-15", "minutes": 30, "note": "Утро",
+        "exercises": [{"name": name, "sets": [{"weight": 0, "reps": 6}, {"weight": 2.5, "reps": 4}]}],
+    }
+    record = request("POST", "/workouts", 201, form)
+    path = f"/workouts/{record['id']}"
+    try:
+        exercise = record["exercises"][0]
+        assert exercise["sets"][0]["weight"] == 0
+        assert exercise["sets"][1]["reps"] == 4
+        request("POST", "/recommendations", 422, {"exercise": name})
+        second.request("PUT", path, 404, form)
+        request("PUT", path, 422, {**form, "exercises": form["exercises"] * 2})
+        form["exercises"][0]["sets"][0]["reps"] = 0
+        request("PUT", path, 422, form)
+        assert request("GET", path) == record
+
+        form["exercises"] = [{"name": "Приседания", "sets": [{"weight": 10, "reps": 8}]}]
+        saved = request("PUT", path, 200, form)
+        assert request("GET", "/workouts") == [saved]
+        assert saved["exercises"][0]["name"] == "Приседания"
+        assert len(saved["exercises"][0]["sets"]) == 1
+        request("GET", f"/sets/{exercise['sets'][0]['id']}", 404)
+        assert second.request("GET", "/workouts") == []
+    finally:
+        request("DELETE", path, 204)
+
+
+def check_cardio(first, second):
+    cardio = {"name": "Беговая дорожка", "cardio_minutes": 30, "distance_km": 3.5}
+    form = {"title": "Кардио", "date": "2026-12-20", "minutes": 30, "exercises": [cardio]}
+    first.request("POST", "/workouts", 422, {**form, "minutes": 20})
+    first.request("POST", "/workouts", 422, {**form, "exercises": [{**cardio, "distance_km": -1}]})
+    saved = first.request("POST", "/workouts", 201, form)
+    path = f"/workouts/{saved['id']}"
+    try:
+        item = first.request("GET", path)["exercises"][0]
+        assert item["sets"] == [] and item["distance_km"] == 3.5
+        second.request("GET", path, 404)
+        first.request("POST", f"/exercises/{item['id']}/sets", 422, {"weight": 1, "reps": 5})
+        cardio.pop("distance_km")
+        saved = first.request("PUT", path, 200, form)
+        assert saved["exercises"][0]["distance_km"] is None
+    finally:
+        first.request("DELETE", path, 204)
+
+
+def check_results():
+    def lift(weight, reps):
+        return Exercise(sets=[WorkoutSet(weight=weight, reps=n) for n in reps])
+
+    first = lift(45, [7, 7, 8])
+    first.sets.insert(0, WorkoutSet(weight=20, reps=10))
+    summary, target = strength_results([first, lift(47.5, [7, 7, 8]), lift(50, [8, 7, 8])])
+    assert "+11,1 %" in summary and "с 22 до 23" in summary
+    assert "50 кг" in target and "8 / 7 / 8" in target
+    summary, target = strength_results([lift(0, [5]), lift(0, [7])])
+    assert "с 5 до 7" in summary and "Свой вес" in target
+    pullups = [lift(0, [4, 4, 4]), lift(0, [5, 5, 6]), lift(0, [7, 6, 6])]
+    summary, target = strength_results(pullups)
+    assert "с 12 до 19" in summary and "+58,3 %" in summary and "снизилось" not in summary
+    assert "7 / 6 / 6" in target
+    goal, reason = strength_plan(*pullups[-2:])
+    assert "7 / 7 / 6 (всего 20)" in goal and "16 до 19" in reason
+    assert "7 / 6 / 6" in strength_results(pullups)[1]
+    assert "Не увеличивайте" in strength_plan(pullups[-1], pullups[0])[1]
+    assert "осталась прежней" in strength_plan(first, first)[1]
+    records = [Workout(exercises=[Exercise(name="Тяга", sets=[WorkoutSet(weight=20, reps=n)])])
+               for n in range(8, 2, -1)]
+    assert [e.sets[0].reps for e in recent_results(records, "тяга")] == [4, 5, 6, 7, 8]
+    assert not recent_results(records, "Тяга", cardio=True)
+    for index, record in enumerate(records):
+        record.id = index
+        record.date = date(2026, 12, 21 - index)
+        record.exercises[0].workout_id = index
+    answer = diary_comparison("Как изменился результат? Тяга", records)
+    assert "выросло с 4 до 8" in answer and "21.12.2026" in answer
+    assert diary_comparison("Как улучшить технику?", records) is None
+    runs = [Exercise(cardio_minutes=25, distance_km=2.6), Exercise(cardio_minutes=31, distance_km=3.6)]
+    assert "с 6,24 до 6,97 км/ч" in cardio_results(runs)[0]
+    runs[0].distance_km = None
+    assert "км/ч" not in cardio_results(runs)[0]
+
+
 def check():
+    check_results()
     first, second = Client(), Client()
     first.request("GET", "/workouts", 401)
+    first.request("GET", "/chat", 401)
+    first.request("POST", "/chat", 401, {"question": "Тест"})
+    first.request("DELETE", "/chat", 401)
+    first.request("POST", "/recommendations", 401, {"exercise": "Жим"})
     first.request("GET", "/auth/me", 401)
     first.request("POST", "/auth/refresh", 401)
     first.request("POST", "/auth/register", 422, {"username": "test", "password": "short"})
@@ -116,7 +210,35 @@ def check():
             with Session(engine) as db:
                 assert db.get(User, user["id"]).password_hash.startswith("$argon2id$")
 
+        first.request("POST", "/chat", 422, {"question": "  "})
+        first.request("POST", "/chat", 422, {"question": "а" * 801})
+        first.request("POST", "/chat", 422, {"question": "Тест", "owner_id": users[1]})
+        with Session(engine) as db:
+            db.add(ChatTurn(owner_id=users[0], question="Тест", answer="Ответ"))
+            db.commit()
+        assert second.request("GET", "/chat") == []
+        second.request("DELETE", "/chat", 204)
+        assert first.request("GET", "/chat")[0]["answer"] == "Ответ"
+        first.request("DELETE", "/chat", 204)
+        assert first.request("GET", "/chat") == []
         check_diary(first.request, second)
+        form = {"title": "Тест", "date": "2026-12-01", "minutes": 15}
+        ids = []
+        try:
+            for n in (4, 6):
+                form["date"] = f"2026-12-0{n}"
+                form["exercises"] = [{"name": "Подтягивания", "sets": [{"weight": 0, "reps": n}]}]
+                ids.append(first.request("POST", "/workouts", 201, form)["id"])
+            reply = first.request("POST", "/chat", 201, {"question": "Как изменились подтягивания?"})
+            assert "выросло с 4 до 6" in reply["answer"]
+            assert first.request("GET", "/chat") == [reply]
+            assert second.request("GET", "/chat") == []
+            first.request("DELETE", "/chat", 204)
+        finally:
+            for item in ids:
+                first.request("DELETE", f"/workouts/{item}", 204)
+        check_form(first, second)
+        check_cardio(first, second)
         previous = first.access
         first.access = first.request("POST", "/auth/refresh")["access_token"]
         assert first.access != previous

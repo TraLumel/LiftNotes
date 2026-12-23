@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
+import { cardioText } from '../entities/cardio'
 import { useDiary } from '../entities/diary'
 import { useState } from 'react'
 import { Message } from '../shared/Message'
-import { exerciseHistory, exerciseNames, totalMinutes, formatDate, formatNumber, groupByWeek, weekLabel } from '../entities/summary'
+import { exerciseHistory, exerciseOptions, totalMinutes, formatDate, formatNumber, groupByWeek, weekLabel } from '../entities/summary'
 
 function Change({ values, unit }: { values: number[], unit: string }) {
   if (values.length < 2) return null
@@ -12,10 +13,12 @@ function Change({ values, unit }: { values: number[], unit: string }) {
 
 export function ProgressPage() {
   const { workouts } = useDiary()
-  const names = exerciseNames(workouts)
+  const options = exerciseOptions(workouts)
   const [selected, setSelected] = useState('')
-  const name = selected || names[0]
-  const history = exerciseHistory(workouts, name)
+  const choice = options.find(option => option.label === selected) ?? options[0]
+  const name = choice?.name ?? ''
+  const cardio = choice?.cardio ?? false
+  const history = exerciseHistory(workouts, name, cardio)
   const weeks = Array.from(groupByWeek(workouts), ([start, records]) => ({
     start, count: records.length, minutes: totalMinutes(records),
   }))
@@ -32,10 +35,10 @@ export function ProgressPage() {
   return (
     <>
       <h1>Прогресс и нагрузка</h1>
-      <section>
+      {options.length === 0 ? <Message>Добавьте упражнения в карточке тренировки.</Message> : <section>
         <label className="selector">Упражнение
-          <select value={name} onChange={event => setSelected(event.target.value)}>
-            {names.map(item => <option key={item}>{item}</option>)}
+          <select value={choice.label} onChange={event => setSelected(event.target.value)}>
+            {options.map(item => <option key={item.label}>{item.label}</option>)}
           </select>
         </label>
         <div className="panel">
@@ -43,14 +46,16 @@ export function ProgressPage() {
             <thead>
               <tr>
                 <th>Тренировка</th>
+                {cardio && <th>Время и показатели</th>}
                 {weights.length > 0 && <th className="numeric">Макс. вес, кг</th>}
                 {repetitions.length > 0 && <th className="numeric">Свой вес, макс. повторов</th>}
               </tr>
             </thead>
             <tbody>
-              {history.map(({ workout, maxWeight, maxReps }) => (
+              {history.map(({ workout, exercise, maxWeight, maxReps }) => (
                 <tr key={workout.id}>
                   <td><Link to={'/workouts/' + workout.id}>{formatDate(workout.date)}</Link></td>
+                  {exercise.cardio_minutes && <td>{cardioText(exercise.cardio_minutes, exercise.distance_km)}</td>}
                   {weights.length > 0 && <td className="numeric">{maxWeight ? formatNumber(maxWeight) : '—'}</td>}
                   {repetitions.length > 0 && <td className="numeric">{maxReps || '—'}</td>}
                 </tr>
@@ -58,10 +63,11 @@ export function ProgressPage() {
               {!history.length && <tr><td colSpan={2}>Пока нет тренировок для сравнения.</td></tr>}
             </tbody>
           </table>
+          {cardio && <Change values={history.map(row => row.exercise.cardio_minutes ?? 0)} unit="мин" />}
           <Change values={weights} unit="кг" />
           <Change values={repetitions} unit="повт." />
         </div>
-      </section>
+      </section>}
       <section>
         <h2>Тренировки по неделям</h2>
         <div className="panel">

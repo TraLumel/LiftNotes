@@ -62,20 +62,19 @@
   font-size: 15px;
 }
 .account strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.storage {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--muted);
-  padding: 6px 6px 0;
-}
-.storage svg, .duration svg { width: 17px; height: 17px; }
+.sidebar .refresh { align-self: start; font-size: 13px; }
+.duration svg { width: 17px; height: 17px; }
 .content { width: 100%; max-width: 1200px; padding: 50px 4% 80px; margin: 0 auto; min-width: 0; }
 .exercise-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr)); gap: 24px; margin-top: 32px; }
 .exercise-list section { margin-top: 0; }
 .exercise-list table { table-layout: fixed; }
 .advice { background: var(--mint); border-radius: 15px; color: #174a38; margin-bottom: 30px; }
-.advice p { max-width: 68ch; }
+.advice p { max-width: 68ch; white-space: pre-line; overflow-wrap: anywhere; }
+.advice h2 { font-size: 17px; }
+.advice p + h2 { margin-top: 20px; }
+.advice .target { font-weight: 600; font-variant-numeric: tabular-nums; }
+.advice .actions { margin-top: 18px; }
+.advice small { color: #38604e; }
 header, .week, .actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 header .MuiButton-contained { padding: 10px 18px; font-size: 15px; }
 h1, h2 { margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
@@ -164,7 +163,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); out
   .sidebar .logo { width: 32px; height: 32px; }
   .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; }
   .sidebar nav a { flex: none; padding: 8px 10px; font-size: 14px; gap: 6px; }
-  .storage { display: none; }
+  .sidebar .refresh { display: none; }
   .sidebar { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
   .sidebar .brand { margin: 0; }
   .account { grid-column: 2; grid-row: 1; margin: 0; padding: 0; border: 0; justify-content: flex-end; font-size: 14px; }

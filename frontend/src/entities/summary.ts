@@ -37,12 +37,24 @@ export function weekLabel(start: string) {
   return first + '–' + formatDate(sunday.toISOString().slice(0, 10)) + ' ' + monday.getUTCFullYear()
 }
 
-export function exerciseHistory(records: Workout[], name: string) {
+export function exerciseOptions(records: Workout[]) {
+  const options = new Map<string, { label: string, name: string, cardio: boolean }>()
+  for (const workout of records) {
+    for (const exercise of workout.exercises) {
+      const cardio = !!exercise.cardio_minutes
+      const label = exercise.name + (cardio ? ' (кардио)' : '')
+      options.set(label.toLowerCase(), { label, name: exercise.name, cardio })
+    }
+  }
+  return [...options.values()]
+}
+
+export function exerciseHistory(records: Workout[], name: string, cardio = false) {
   const rows = []
   for (const workout of records) {
-    const exercise = workout.exercises.find(item => item.name.toLowerCase() === name.toLowerCase())
-    if (exercise && exercise.sets.length > 0) {
-      const maxWeight = Math.max(...exercise.sets.map(set => set.weight))
+    const exercise = workout.exercises.find(item => item.name.toLowerCase() === name.toLowerCase() && !!item.cardio_minutes === cardio)
+    if (exercise && (cardio || exercise.sets.length > 0)) {
+      const maxWeight = Math.max(0, ...exercise.sets.map(set => set.weight))
       const bodyweightSets = exercise.sets.filter(set => set.weight === 0)
       const maxReps = Math.max(0, ...bodyweightSets.map(set => set.reps))
       rows.push({ workout, exercise, maxWeight, maxReps })

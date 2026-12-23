@@ -18,3 +18,6 @@ if len(jwt_secret.encode()) < 32:
 
 access_seconds = 15 * 60
 refresh_seconds = 7 * 24 * 60 * 60
+
+ollama_url = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
+ollama_model = os.getenv("OLLAMA_MODEL", "qwen3:4b")
